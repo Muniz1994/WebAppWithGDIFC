@@ -1,121 +1,121 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useState } from "react";
+import GodotViewer from "@/components/GodotViewer";
+import { useGodotBridge } from "@/hooks/useGodotBridge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const { isReady, sendToGodot, messages, markReady, handleMessage } =
+    useGodotBridge();
+  const [filePath, setFilePath] = useState("");
+
+  const handleLoadFile = () => {
+    if (!filePath.trim()) return;
+    sendToGodot("read_file", filePath.trim());
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
+    <div className="flex h-screen w-screen bg-background text-foreground">
+      {/* Left Panel: Controls */}
+      <aside className="w-80 shrink-0 border-r border-border flex flex-col">
+        <div className="p-4 border-b border-border">
+          <h1 className="text-lg font-semibold tracking-tight">
+            Godot Viewer
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            React + Godot bridge demo
           </p>
         </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
 
-      <div className="ticks"></div>
+        <div className="p-4 space-y-4 flex-1 flex flex-col">
+          {/* Status */}
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium">Engine status</span>
+            <Badge variant={isReady ? "default" : "secondary"}>
+              {isReady ? "Ready" : "Loading..."}
+            </Badge>
+          </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+          <Separator />
+
+          {/* Send command to Godot */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm">Load IFC File</CardTitle>
+              <CardDescription className="text-xs">
+                Send a <code className="text-xs">read_file</code> command to
+                Godot
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Input
+                placeholder="/path/to/model.ifc"
+                value={filePath}
+                onChange={(e) => setFilePath(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleLoadFile()}
+              />
+              <Button
+                className="w-full"
+                onClick={handleLoadFile}
+                disabled={!isReady || !filePath.trim()}
+              >
+                Send to Godot
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Separator />
+
+          {/* Messages from Godot */}
+          <div className="flex-1 flex flex-col min-h-0">
+            <h2 className="text-sm font-medium mb-2">
+              Messages from Godot{" "}
+              <Badge variant="outline" className="ml-1">
+                {messages.length}
+              </Badge>
+            </h2>
+            <ScrollArea className="flex-1 rounded-md border border-border">
+              <div className="p-3 space-y-2">
+                {messages.length === 0 ? (
+                  <p className="text-xs text-muted-foreground italic">
+                    No messages yet. Godot will send messages here.
+                  </p>
+                ) : (
+                  messages.map((msg, i) => (
+                    <div
+                      key={i}
+                      className="text-xs bg-muted rounded px-2 py-1.5 font-mono break-all"
+                    >
+                      {msg}
+                    </div>
+                  ))
+                )}
+              </div>
+            </ScrollArea>
+          </div>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </aside>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      {/* Right Panel: Godot Canvas */}
+      <main className="flex-1 min-w-0 relative">
+        <GodotViewer
+          className="w-full h-full"
+          onReady={markReady}
+          onMessage={handleMessage}
+        />
+      </main>
+    </div>
+  );
 }
 
-export default App
+export default App;
