@@ -19,9 +19,9 @@ const GODOT_CONFIG: GodotEngineConfig = {
   ensureCrossOriginIsolationHeaders: true,
   executable: "/godot/viewer",
   experimentalVK: false,
-  fileSizes: { "viewer.pck": 21344, "viewer.wasm": 1508102 },
+  fileSizes: { "/godot/viewer.pck": 26056, "/godot/viewer.wasm": 1601076 },
   focusCanvas: true,
-  gdextensionLibs: ["/godot/libgdifc.web.template_debug.wasm32.wasm"],
+  gdextensionLibs: ["libgdifc.web.template_debug.wasm32.wasm"],
   godotPoolSize: 4,
 };
 
@@ -52,8 +52,8 @@ export default function GodotViewer({
     const engine = new Engine(config);
     engineRef.current = engine;
 
-    // Check for missing features
-    const missing = Engine.getMissingFeatures({ threads: false });
+    // Check for missing features (threads must be true to validate SharedArrayBuffer/COOP/COEP)
+    const missing = Engine.getMissingFeatures({ threads: true });
     if (missing.length > 0) {
       setErrorMessage(
         `Missing browser features:\n${missing.join("\n")}`
