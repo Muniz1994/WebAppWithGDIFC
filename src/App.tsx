@@ -1,8 +1,7 @@
-import { useState } from "react";
-import GodotViewer from "@/components/GodotViewer";
+import { useRef, useState } from "react";
+import GodotViewer, { type GodotViewerHandle } from "@/components/GodotViewer";
 import { useGodotBridge } from "@/hooks/useGodotBridge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Card,
   CardContent,
@@ -17,11 +16,29 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 function App() {
   const { isReady, sendToGodot, messages, markReady, handleMessage } =
     useGodotBridge();
-  const [filePath, setFilePath] = useState("");
+  const viewerRef = useRef<GodotViewerHandle>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
 
-  const handleLoadFile = () => {
-    if (!filePath.trim()) return;
-    sendToGodot("read_file", filePath.trim());
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    setSelectedFile(file);
+  };
+
+  const handleLoadFile = async () => {
+    if (!selectedFile || !viewerRef.current) return;
+    setUploading(true);
+    try {
+      const buffer = await selectedFile.arrayBuffer();
+      const vfsPath = `/tmp/${selectedFile.name}`;
+      viewerRef.current.copyToFS(vfsPath, buffer);
+      sendToGodot("read_file", vfsPath);
+    } catch (err) {
+      console.error("Failed to upload file to Godot VFS:", err);
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
@@ -53,23 +70,30 @@ function App() {
             <CardHeader className="pb-3">
               <CardTitle className="text-sm">Load IFC File</CardTitle>
               <CardDescription className="text-xs">
-                Send a <code className="text-xs">read_file</code> command to
-                Godot
+                Pick an IFC file from your computer to load in Godot
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              <Input
-                placeholder="/path/to/model.ifc"
-                value={filePath}
-                onChange={(e) => setFilePath(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleLoadFile()}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".ifc"
+                onChange={handleFileChange}
+                className="hidden"
               />
+              <Button
+                variant="outline"
+                className="w-full justify-start font-normal truncate"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {selectedFile ? selectedFile.name : "Choose file…"}
+              </Button>
               <Button
                 className="w-full"
                 onClick={handleLoadFile}
-                disabled={!isReady || !filePath.trim()}
+                disabled={!isReady || !selectedFile || uploading}
               >
-                Send to Godot
+                {uploading ? "Uploading…" : "Load in Godot"}
               </Button>
             </CardContent>
           </Card>
@@ -109,6 +133,7 @@ function App() {
       {/* Right Panel: Godot Canvas */}
       <main className="flex-1 min-w-0 relative">
         <GodotViewer
+          ref={viewerRef}
           className="w-full h-full"
           onReady={markReady}
           onMessage={handleMessage}

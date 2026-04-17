@@ -23,6 +23,7 @@ interface GodotStartGameOptions {
 declare class Engine {
   constructor(config: GodotEngineConfig);
   startGame(options?: GodotStartGameOptions): Promise<void>;
+  copyToFS(path: string, buffer: ArrayBuffer): void;
   static getMissingFeatures(options: { threads: boolean }): string[];
   installServiceWorker(): Promise<void>;
 }

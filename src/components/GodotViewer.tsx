@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from "react";
 
 // Track whether we've already patched WebAssembly.instantiate (module-level)
 let _wasmPatched = false;
+
+export interface GodotViewerHandle {
+  /** Write a file into the Emscripten virtual filesystem so Godot can read it */
+  copyToFS: (path: string, buffer: ArrayBuffer) => void;
+}
 
 interface GodotViewerProps {
   /** Fires when the Godot engine has fully started */
@@ -25,11 +30,11 @@ const GODOT_CONFIG: GodotEngineConfig = {
   godotPoolSize: 4,
 };
 
-export default function GodotViewer({
+const GodotViewer = forwardRef<GodotViewerHandle, GodotViewerProps>(function GodotViewer({
   onReady,
   onMessage,
   className = "",
-}: GodotViewerProps) {
+}, ref) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
@@ -44,6 +49,15 @@ export default function GodotViewer({
 
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
+
+  useImperativeHandle(ref, () => ({
+    copyToFS(path: string, buffer: ArrayBuffer) {
+      if (!engineRef.current) {
+        throw new Error("Engine not initialized yet");
+      }
+      engineRef.current.copyToFS(path, buffer);
+    },
+  }), []);
 
   const startEngine = useCallback(() => {
     if (engineRef.current || !canvasRef.current) return;
@@ -211,4 +225,6 @@ export default function GodotViewer({
       )}
     </div>
   );
-}
+});
+
+export default GodotViewer;
